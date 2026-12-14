@@ -1,0 +1,283 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Rhythm Lab RL-8S · Educational Rhythm Composer</title>
+<meta name="claude:search" content="An educational browser drum machine and 16-step sequencer with a dark hardware-style panel, illuminated step buttons, knobs and faders. Students program beats across twelve synthesised drum sounds, shape each sound, mix, and learn about swing, velocity, probability and ratchets. Similar to a classic analogue rhythm composer or beat-making groovebox.">
+<link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+<div class="machine" id="machine">
+  <span class="screw tl"></span><span class="screw tr"></span><span class="screw bl"></span><span class="screw br"></span>
+
+  <!-- ===================== TOP: brand · display · volume ===================== -->
+  <header class="top">
+    <div class="brand">
+      <div class="brand-text">
+      <div class="logo">RHYTHM<b>LAB</b></div>
+      <div class="model"><span class="model-no">RL-8S</span> EDUCATIONAL RHYTHM COMPOSER</div>
+      <div class="stripes"><i></i><i></i><i></i><i></i></div>
+      </div>
+    </div>
+
+    <div class="lcd-frame">
+      <div class="lcd" id="lcd" aria-live="polite">
+        <div class="lcd-line" id="lcd1">INIT PATTERN</div>
+        <div class="lcd-line" id="lcd2">VAR A · STOP</div>
+      </div>
+      <div class="lcd-meta">
+        <div><span class="silk">POSITION</span><span class="pos" id="pos">-.-.-</span></div>
+        <div class="power"><span class="led red on" id="powerLed"></span><span class="silk" id="audioState">CLICK TO START AUDIO</span></div>
+      </div>
+      <nav class="lcd-menu" aria-label="Pattern menus">
+        <button class="menu-btn" data-menu="pattern" aria-haspopup="true">PATTERN</button>
+        <button class="menu-btn" data-menu="load" aria-haspopup="true">LOAD</button>
+        <button class="menu-btn" data-menu="genres" aria-haspopup="true">GENRES</button>
+        <button class="menu-btn" data-menu="tracks" aria-haspopup="true">CLASSICS</button>
+      </nav>
+      <div class="screen-menu" id="screenMenu" role="menu" hidden></div>
+    </div>
+
+    <div class="top-right">
+      <div class="maker">
+        <img src="img/avatar.png" alt="Logo sticker" width="167" height="354">
+      </div>
+      <div class="group-box">
+        <div class="group-title">VOLUME</div>
+        <div id="masterKnob"></div>
+      </div>
+    </div>
+  </header>
+
+  <!-- ===================== CONTROL STRIP ===================== -->
+  <section class="ctrl-strip">
+    <div class="group-box tempo">
+      <div class="group-title">TEMPO</div>
+      <div class="tempo-inner">
+        <div class="seg-wrap">
+          <div class="seg ghost">888.8</div>
+          <div class="seg" id="bpmSeg">120.0</div>
+          <div class="silk">BPM</div>
+        </div>
+        <div id="bpmKnob"></div>
+        <div class="tempo-btns">
+          <div class="btn-row">
+            <button class="hw-btn sm" id="bpmDown" title="Tempo −1 BPM">−</button>
+            <button class="hw-btn sm" id="bpmUp" title="Tempo +1 BPM">+</button>
+          </div>
+          <button class="hw-btn" id="tapBtn" title="Tap tempo — tap in time (key T)"><span class="led amber" id="tapLed"></span>TAP</button>
+        </div>
+      </div>
+    </div>
+
+    <div class="group-box groove">
+      <div class="group-title">GROOVE</div>
+      <div class="row-flex">
+        <div id="swingKnob"></div>
+        <div id="accentKnob"></div>
+      </div>
+    </div>
+
+    <div class="group-box variations">
+      <div class="group-title">PATTERN VARIATION <span class="hint">click = select · Shift+click = chain</span></div>
+      <div class="var-btns" id="varBtns"></div>
+      <div class="btn-row ops">
+        <button class="hw-btn" id="copyBtn" title="Copy the current variation">COPY</button>
+        <button class="hw-btn" id="pasteBtn" title="Paste into the current variation">PASTE</button>
+        <button class="hw-btn" id="clearBtn" title="Clear the current variation">CLEAR</button>
+        <button class="hw-btn" id="randomBtn" title="Generate a random (but musical) variation">RANDOM</button>
+        <button class="hw-btn red" id="resetBtn" title="Reset the whole pattern and kit to defaults">RESET</button>
+      </div>
+    </div>
+
+    <div class="group-box stepmode">
+      <div class="group-title">STEP EDIT MODE</div>
+      <div class="mode-btns" id="modeBtns">
+        <button class="hw-btn mode" data-mode="trig" title="Click steps to switch them on/off. Drag to paint."><span class="led green"></span>TRIG</button>
+        <button class="hw-btn mode" data-mode="vel" title="Velocity: drag a step up/down, or click to cycle levels"><span class="led green"></span>VELOCITY</button>
+        <button class="hw-btn mode" data-mode="prob" title="Probability: drag a step up/down, or click to cycle 100/75/50/25%"><span class="led green"></span>PROB</button>
+        <button class="hw-btn mode" data-mode="sub" title="Sub-steps / ratchets: click to cycle 1, 2, 3, 4 hits per step"><span class="led green"></span>SUB STEP</button>
+      </div>
+      <div class="mode-help" id="modeHelp"></div>
+    </div>
+
+    <div class="group-box transport">
+      <div class="group-title">START / STOP</div>
+      <button class="start-btn" id="playBtn" title="Start / stop (Space)"><span class="led red" id="playLed"></span><span class="tri"></span></button>
+    </div>
+  </section>
+
+  <!-- ===================== SEQUENCER + INSTRUMENT EDIT ===================== -->
+  <section class="seq-area">
+    <div class="grid-panel">
+      <div class="grid-scroll">
+        <div class="grid" id="grid"></div>
+      </div>
+    </div>
+    <details class="ie-panel fold" id="ieDetails" open>
+      <summary><span class="led amber on"></span>INSTRUMENT EDIT <span class="ie-sum" id="ieSummary"></span><span class="hint">sound design controls for the selected instrument · click to expand / collapse</span></summary>
+      <div class="inst-edit" id="instEdit"></div>
+    </details>
+  </section>
+
+  <!-- ===================== MIXER ===================== -->
+  <section class="mixer-panel">
+    <div class="mixer-head">
+      <div class="group-title wide">MIXER</div>
+      <div class="out-ctrl">
+        <span class="silk">AUDIO OUTPUT</span>
+        <div class="btn-row">
+          <button class="hw-btn out-mode" data-out="stereo" title="Normal stereo output"><span class="led green"></span>STEREO</button>
+          <button class="hw-btn out-mode" data-out="multi" title="Ch 1–2 stereo mix, ch 3–14 individual instruments (TR-8S layout)"><span class="led green"></span>MULTI-OUT</button>
+        </div>
+        <select id="outDevice" class="hw-input" aria-label="Output device"></select>
+        <button class="hw-btn" id="outNames" title="Browsers hide device names until microphone permission is granted once. Nothing is recorded.">SHOW NAMES</button>
+        <button class="hw-btn" id="outTest" title="Beep each output channel in turn">TEST CHANNELS</button>
+      </div>
+    </div>
+    <div class="out-status" id="outStatus"></div>
+    <div class="mixer" id="mixer"></div>
+  </section>
+
+  <!-- ===================== MEMORY / EXAMPLES ===================== -->
+  <section class="memory-panel">
+    <details class="group-box examples fold" id="exDetails" open>
+      <summary class="group-title">PATTERN NOTES <span class="hint">about the pattern you are playing · click to expand / collapse</span></summary>
+      <div class="ex-text" id="exText"></div>
+      <input type="file" id="importFile" accept=".mid,.midi,audio/midi,audio/x-midi,.json" hidden>
+    </details>
+  </section>
+
+  <!-- ===================== EDUCATION ===================== -->
+  <section class="edu-panel">
+    <details id="eduDetails">
+      <summary><span class="led amber on"></span>LEARN: RHYTHM &amp; SEQUENCING BASICS <span class="hint">click to expand / collapse</span></summary>
+      <div class="edu-grid">
+
+        <article class="edu-card">
+          <h4>What is a step sequencer?</h4>
+          <p>A step sequencer divides a bar of music into equal <b>steps</b>. Each instrument has a row of steps and you switch each one <b>on</b> (play a hit) or <b>off</b> (silence). The sequencer then plays the steps in order, left to right, and loops back to the start.</p>
+          <p>Instead of playing drums in real time you <em>program</em> them: this makes it easy to see a rhythm as a pattern on a grid.</p>
+        </article>
+
+        <article class="edu-card">
+          <h4>16 steps = one bar of 4/4</h4>
+          <p>Most dance and pop music is in <b>4/4 time</b>: four beats (quarter notes) per bar. Splitting each beat into four gives <b>4 × 4 = 16 steps</b>, so every step is a <b>16th note</b>.</p>
+          <p>The step buttons are coloured in four groups (red, orange, yellow, white) — <b>one colour per beat</b>. The ruler above the grid shows how musicians count them: <code>1 e &amp; a 2 e &amp; a 3 e &amp; a 4 e &amp; a</code>.</p>
+        </article>
+
+        <article class="edu-card">
+          <h4>Quarter, eighth &amp; sixteenth notes</h4>
+          <table class="edu-table">
+            <tr><th>Note</th><th>Per bar</th><th>Steps on the grid</th></tr>
+            <tr><td>Quarter (♩)</td><td>4</td><td>1, 5, 9, 13 — the beats</td></tr>
+            <tr><td>Eighth (♪)</td><td>8</td><td>every 2nd step (1, 3, 5 …)</td></tr>
+            <tr><td>Sixteenth</td><td>16</td><td>every step</td></tr>
+          </table>
+          <p>Try it: put the kick on quarter notes, closed hats on eighths, then change the hats to sixteenths and hear the energy rise.</p>
+        </article>
+
+        <article class="edu-card">
+          <h4>BPM &amp; subdivisions</h4>
+          <p><b>BPM</b> (beats per minute) is how many quarter notes are played each minute. So one beat lasts <code>60 ÷ BPM</code> seconds, and a 16th note is a quarter of that.</p>
+          <div class="calc" id="tempoCalc"></div>
+          <p>Doubling the BPM halves every note length. <b>Half-time</b> grooves (like trap) keep a fast BPM but put the snare only on beat 3, so they <em>feel</em> half as fast.</p>
+        </article>
+
+        <article class="edu-card">
+          <h4>Swing &amp; shuffle</h4>
+          <p>Straight 16ths are evenly spaced. <b>Swing</b> delays every second 16th note (the "e" and "a"), so pairs of notes become <em>long–short</em>. This makes a groove feel loose and human — essential in hip-hop, house and jazz.</p>
+          <p>Here 0% = straight (50/50 timing) and 100% = a heavy 75/25 shuffle. Around 66% gives a <b>triplet shuffle</b>. Listen to the hi-hats while turning the SHUFFLE knob.</p>
+        </article>
+
+        <article class="edu-card">
+          <h4>Velocity &amp; accents</h4>
+          <p><b>Velocity</b> is how hard a note is played (1–127, borrowed from MIDI). Low-velocity <b>ghost notes</b> add groove without cluttering the beat. In VELOCITY mode the height of the bar inside each step shows its velocity; quieter steps glow dimmer.</p>
+          <p>An <b>accent</b> (the AC row) makes <em>every</em> instrument on that step louder by the amount on the ACCENT knob — like a drummer leaning into the downbeat.</p>
+        </article>
+
+        <article class="edu-card">
+          <h4>Probability</h4>
+          <p><b>Probability</b> gives each step a percentage chance of playing every time the sequencer reaches it. A hi-hat at 50% plays about half the time, so the pattern subtly changes on each loop. Great for keeping long loops interesting.</p>
+          <p>Steps with less than 100% probability are drawn with a dashed outline.</p>
+        </article>
+
+        <article class="edu-card">
+          <h4>Sub-steps &amp; ratchets</h4>
+          <p>A <b>sub-step</b> (or <b>ratchet</b>) splits one step into 2, 3 or 4 rapid hits. ×2 gives 32nd notes, ×3 gives 16th-note triplets, ×4 gives 64th notes. These create the rolling hi-hats of trap and the snare rolls of drum &amp; bass.</p>
+          <p>Ratchet steps show small dots — one per hit.</p>
+        </article>
+
+        <article class="edu-card">
+          <h4>Sound design basics</h4>
+          <p>Every sound here is <b>synthesised</b> from oscillators and noise, shaped by an <b>envelope</b> (how volume changes over time) and <b>filters</b> (which frequencies pass). Select an instrument to read how it is built.</p>
+          <p><b>TUNE</b> = pitch · <b>DECAY</b> = length · <b>ATTACK</b> = fade-in · <b>TONE</b> = filter / character · <b>PAN</b> = left–right position. You can also load your own samples.</p>
+        </article>
+
+        <article class="edu-card">
+          <h4>Mixer: mute &amp; solo</h4>
+          <p><b>M</b>ute silences one instrument. <b>S</b>olo silences everything <em>except</em> the soloed instruments — useful to hear a single part clearly. Faders set each instrument's level; the master section sets the overall output and shows the level meter (keep it out of the red).</p>
+        </article>
+
+        <article class="edu-card">
+          <h4>Variations &amp; chaining</h4>
+          <p>A pattern holds eight <b>variations</b> (A–H). Programme a main groove in A and a fill in B, then hold <b>Shift</b> and click A and B to <b>chain</b> them: A plays one bar, then B, then back to A.</p>
+          <p>Variation changes happen at the end of the bar (the button blinks while waiting) so the beat never stumbles.</p>
+        </article>
+
+        <article class="edu-card">
+          <h4>Recording into a DAW (multi-out)</h4>
+          <p>Like the hardware, the machine can send every instrument to its own channel so each one records onto its own track. <b>Chrome on a Mac</b> with a 14+ channel output, such as <b>Pro Tools Audio Bridge 16</b>:</p>
+          <p>1. In the MIXER header choose the device and press <b>MULTI-OUT</b>. 2. In Pro Tools make a stereo track on Bridge inputs 1–2 (the mix) and mono tracks on 3–14. 3. Press <b>TEST CHANNELS</b> to check each track gets its beep, then record-arm and play.</p>
+          <table class="edu-table">
+            <tr><td>1–2</td><td>Stereo mix</td></tr>
+            <tr><td>3–8</td><td>BD · SD · LT · MT · HT · RS</td></tr>
+            <tr><td>9–14</td><td>CP · CH · OH · CC · RC · CB</td></tr>
+          </table>
+          <p>Individual outs are taken after the fader, mute and solo but before pan, master volume and the limiter, the same as hardware separate outputs.</p>
+        </article>
+
+        <article class="edu-card">
+          <h4>Keyboard shortcuts</h4>
+          <table class="edu-table">
+            <tr><td><kbd>Space</kbd></td><td>Start / stop</td></tr>
+            <tr><td><kbd>T</kbd></td><td>Tap tempo</td></tr>
+            <tr><td><kbd>1</kbd>–<kbd>4</kbd></td><td>Step mode: trig / vel / prob / sub</td></tr>
+            <tr><td>Knobs</td><td>Drag up/down · Shift = fine · Option-click (Alt-click on Windows) or double-click = reset</td></tr>
+            <tr><td>Faders</td><td>Drag or click · Option-click (Alt-click on Windows) = 0 dB</td></tr>
+          </table>
+        </article>
+
+      </div>
+    </details>
+  </section>
+
+  <footer class="foot silk">RHYTHM LAB RL-8S · An educational instrument · Designed by Lewis Mitchell</footer>
+</div>
+
+<input type="file" id="sampleFile" accept="audio/*" hidden>
+
+<div class="modal" id="modal" hidden>
+  <div class="modal-box" role="dialog" aria-modal="true" aria-labelledby="modalText">
+    <div class="group-title">RHYTHM LAB</div>
+    <p id="modalText"></p>
+    <input type="text" id="modalInput" class="hw-input modal-input" maxlength="24" aria-label="Name" hidden>
+    <div class="btn-row modal-btns">
+      <button class="hw-btn" id="modalCancel">CANCEL</button>
+      <button class="hw-btn red" id="modalOk">OK</button>
+    </div>
+  </div>
+</div>
+
+<script src="js/core.js"></script>
+<script src="js/voices.js"></script>
+<script src="js/audio-engine.js"></script>
+<script src="js/sequencer.js"></script>
+<script src="js/patterns.js"></script>
+<script src="js/midi.js"></script>
+<script src="js/controls.js"></script>
+<script src="js/ui.js"></script>
+<script src="js/app.js"></script>
+</body>
+</html>

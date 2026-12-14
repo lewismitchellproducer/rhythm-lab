@@ -1,0 +1,8 @@
+Krona One — Copyright 2011 Yvonne Schüttler (Sorkin Type Co).
+Licensed under the SIL Open Font License, Version 1.1.
+Full licence text: https://openfontlicense.org/open-font-license-official-text/
+The font may be used, embedded and redistributed freely with this app; it may not be sold on its own.
+
+Barlow Semi Condensed (BarlowSemiCondensed-500/600/700.woff2)
+Copyright 2017 The Barlow Project Authors (https://github.com/jpt/barlow)
+Licensed under the SIL Open Font License, Version 1.1 (https://openfontlicense.org).
